@@ -1,0 +1,34 @@
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+
+# direnv
+.direnv/
+
+# Go build/test output
+bin/
+dist/
+build/
+*.exe
+*.test
+*.out
+coverage.out
+
+# Local databases, vector stores, and runtime data
+data/
+storage/
+qdrant_storage/
+
+# Logs and temp files
+*.log
+tmp/
+temp/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+pdfs/

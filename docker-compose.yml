@@ -1,0 +1,44 @@
+services:
+
+  # ─────────────────────────────────────────
+  # Qdrant — vector database
+  # ─────────────────────────────────────────
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: rag_qdrant
+    ports:
+      - "6335:6333"   # REST API (mapped to 6335 to avoid local Qdrant conflict)
+      - "6336:6334"   # gRPC    (mapped to 6336 to avoid local Qdrant conflict)
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 5 bash -c '</dev/tcp/localhost/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # ─────────────────────────────────────────
+  # RAG app — Go binary with embedded minilm
+  # Embeddings run locally via ONNX Runtime
+  # ─────────────────────────────────────────
+  rag:
+    build: .
+    container_name: rag_app
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    environment:
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6334
+      - QDRANT_COLLECTION=documents
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3-flash-preview}
+      - ONNXRUNTIME_LIB_PATH=/usr/local/lib/libonnxruntime.so.1.22.0
+    volumes:
+      - ./pdfs:/app/pdfs   # mount a local folder to pass PDFs into the container
+    stdin_open: true
+    tty: true
+
+volumes:
+  qdrant_data:
